@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Workout Log">
+<meta name="theme-color" content="#0f172a">
+<title>Workout Log</title>
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,500;0,9..40,700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{font-family:'DM Sans',sans-serif;background:#0a0f1a;color:#e2e8f0;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+#app{max-width:900px;margin:0 auto;height:100vh;height:100dvh;display:flex;flex-direction:column}
+.scroll-area{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 16px 60px}
+input[type="number"]::-webkit-inner-spin-button,input[type="number"]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+input[type="number"]{-moz-appearance:textfield}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#475569;border-radius:3px}
+select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%23cbd5e1' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M3 4.5l3 3 3-3'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center}
+@keyframes slideUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeIn{from{opacity:0;transform:translateY(-4px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+
+.header{background:linear-gradient(135deg,#1a2332 0%,#0a0f1a 100%);border-bottom:1px solid #2a3548;padding:env(safe-area-inset-top,12px) 16px 14px;flex-shrink:0}
+.header-inner{display:flex;justify-content:space-between;align-items:center}
+.hdr-title{font-size:22px;font-weight:700;letter-spacing:.08em;color:#ffffff}
+.hdr-sub{font-size:13px;color:#94a3b8;margin-top:2px;letter-spacing:.02em}
+.week-pct{text-align:right}
+.week-pct-num{font-family:'JetBrains Mono',monospace;font-size:22px;font-weight:600;color:#60a5fa}
+.week-pct-bar{width:80px;height:5px;background:#1e293b;border-radius:3px;margin-top:4px;overflow:hidden}
+.week-pct-fill{height:100%;background:linear-gradient(90deg,#60a5fa,#4ade80);border-radius:3px;transition:width .4s ease}
+.week-pct-cap{font-size:11px;color:#94a3b8;margin-top:3px}
+
+.week-nav{display:flex;align-items:center;justify-content:center;gap:14px;padding:12px 16px;border-bottom:1px solid #2a3548;flex-shrink:0}
+.nav-btn{background:none;border:1px solid #475569;border-radius:8px;color:#cbd5e1;width:38px;height:38px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.week-lbl{text-align:center}
+.week-id{font-family:'JetBrains Mono',monospace;font-size:15px;font-weight:600;color:#ffffff;display:block}
+.week-rng{font-size:12px;color:#94a3b8}
+.today-btn{background:#3b82f6;border:none;border-radius:6px;color:#fff;font-size:12px;font-weight:600;padding:7px 12px;cursor:pointer;letter-spacing:.03em}
+
+.day-tabs{display:flex;gap:3px;padding:8px 8px 0;overflow-x:auto;flex-shrink:0}
+.day-tab{flex:1 0 0;min-width:50px;background:none;border:none;border-bottom:3px solid transparent;color:#94a3b8;padding:10px 6px 12px;cursor:pointer;text-align:center;transition:all .2s;border-radius:6px 6px 0 0;font-family:'DM Sans',sans-serif}
+.day-tab.active{color:#ffffff;border-bottom-color:#60a5fa;background:#1a2332}
+.day-tab.is-today:not(.active){color:#cbd5e1;background:rgba(59,130,246,.1)}
+.dt-day{display:block;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.dt-date{display:block;font-family:'JetBrains Mono',monospace;font-size:16px;font-weight:600;margin-top:2px}
+.dt-dot{width:7px;height:7px;border-radius:50%;margin:5px auto 0}
+
+/* Bottom nav */
+.bottom-nav{display:flex;border-top:1px solid #2a3548;background:#0a0f1a;flex-shrink:0;padding-bottom:env(safe-area-inset-bottom,0)}
+.bnav-btn{flex:1;background:none;border:none;color:#94a3b8;padding:12px 4px 10px;cursor:pointer;text-align:center;font-family:'DM Sans',sans-serif;font-size:11px;font-weight:600;letter-spacing:.03em;transition:color .15s;display:flex;flex-direction:column;align-items:center;gap:4px}
+.bnav-btn.active{color:#60a5fa}
+.bnav-btn svg{width:22px;height:22px}
+
+/* Cards */
+.rest-card{background:#151d2e;border-radius:12px;padding:24px 20px;text-align:center;font-size:16px;color:#cbd5e1;display:flex;align-items:center;justify-content:center;gap:10px;border:1px solid #2a3548}
+.ex-card{background:#151d2e;border-radius:12px;padding:16px;margin-bottom:12px;border:1px solid #2a3548;transition:all .2s;animation:slideUp .3s ease both}
+.ex-card.done{opacity:.6;border-color:rgba(74,222,128,.3)}
+.ex-card.swapped{border-color:rgba(251,191,36,.35);border-left:3px solid #fbbf24}
+.ex-hdr{display:flex;align-items:flex-start;gap:12px;margin-bottom:12px}
+.chk{width:30px;height:30px;border-radius:8px;border:2px solid #475569;background:none;color:transparent;cursor:pointer;font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:2px;transition:all .15s}
+.chk.done{background:#22c55e;border-color:#22c55e;color:#fff}
+.ex-info{flex:1;min-width:0}
+.ex-name-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ex-name{font-size:15px;font-weight:600;color:#ffffff;display:flex;align-items:center;gap:6px}
+.ex-target{font-size:13px;color:#94a3b8;margin-top:3px;font-family:'JetBrains Mono',monospace}
+.muscle-tag{display:inline-block;font-size:10px;font-weight:700;color:#cbd5e1;background:#0a0f1a;padding:3px 8px;border-radius:10px;margin-top:4px;letter-spacing:.04em;text-transform:uppercase;border:1px solid #2a3548}
+.ex-actions{display:flex;gap:4px;flex-shrink:0}
+.ex-act{background:none;border:1px solid #3d4b60;border-radius:6px;color:#94a3b8;width:30px;height:30px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .12s;padding:0}
+.ex-act:active{background:#2a3548;color:#e2e8f0}
+.ex-act.danger:active{background:rgba(239,68,68,.2);color:#f87171;border-color:rgba(239,68,68,.4)}
+
+.swap-btn{background:none;border:1px solid #475569;border-radius:6px;color:#94a3b8;padding:5px 9px;cursor:pointer;display:flex;align-items:center;gap:4px;font-size:13px;transition:all .15s;flex-shrink:0}
+.swap-btn.active{border-color:rgba(251,191,36,.5);color:#fbbf24;background:rgba(251,191,36,.1)}
+.swap-wrap{position:relative}
+.swap-menu{position:absolute;right:0;top:calc(100% + 6px);background:#1a2536;border:1px solid #475569;border-radius:10px;padding:6px 0;min-width:250px;z-index:100;box-shadow:0 12px 40px rgba(0,0,0,.6);animation:fadeIn .15s ease}
+.swap-menu-hdr{padding:8px 14px 6px;border-bottom:1px solid #2a3548;margin-bottom:4px;display:flex;justify-content:space-between;align-items:center}
+.swap-muscle{font-size:11px;font-weight:700;color:#60a5fa;text-transform:uppercase;letter-spacing:.06em}
+.swap-menu-title{font-size:11px;color:#94a3b8;font-weight:500}
+.swap-opt{display:flex;align-items:center;justify-content:space-between;width:100%;background:none;border:none;color:#e2e8f0;padding:10px 14px;cursor:pointer;font-size:14px;font-family:'DM Sans',sans-serif;text-align:left;transition:background .1s;border-left:3px solid transparent}
+.swap-opt:active{background:rgba(59,130,246,.15)}
+.swap-opt.active{background:rgba(59,130,246,.12);color:#ffffff;border-left-color:#60a5fa;font-weight:600}
+.swap-default{font-size:10px;font-weight:600;color:#94a3b8;text-transform:uppercase;letter-spacing:.06em;background:#0a0f1a;padding:2px 7px;border-radius:4px}
+.swapped-tag{display:flex;align-items:center;gap:5px;font-size:12px;color:#fbbf24;margin-top:4px;font-weight:500}
+.reset-btn{background:none;border:none;color:#94a3b8;cursor:pointer;font-size:12px;font-family:'DM Sans',sans-serif;display:inline-flex;align-items:center;gap:3px;margin-left:6px;padding:3px 7px;border-radius:4px}
+
+.cardio-inputs{display:flex;gap:12px;flex-wrap:wrap}
+.cardio-field{flex:1 1 100px}
+.field-label{display:block;font-size:12px;font-weight:600;color:#94a3b8;margin-bottom:5px;text-transform:uppercase;letter-spacing:.05em}
+.inp{width:100%;background:#0a0f1a;border:1px solid #475569;border-radius:8px;color:#f1f5f9;padding:10px 12px;font-size:15px;font-family:'JetBrains Mono',monospace;outline:none}
+.inp:focus{border-color:#60a5fa}
+.pace-val{font-family:'JetBrains Mono',monospace;font-size:15px;color:#60a5fa;padding:10px 0;font-weight:600}
+.sets-grid{margin-left:42px}
+.sets-hdr{display:grid;grid-template-columns:40px 1fr 1fr;gap:8px;margin-bottom:6px}
+.set-lbl{font-size:11px;font-weight:600;color:#94a3b8;text-transform:uppercase;letter-spacing:.05em}
+.set-row{display:grid;grid-template-columns:40px 1fr 1fr;gap:8px;margin-bottom:6px;align-items:center}
+.set-num{font-family:'JetBrains Mono',monospace;font-size:14px;font-weight:600;color:#94a3b8;text-align:center}
+.set-inp{width:100%;background:#0a0f1a;border:1px solid #475569;border-radius:8px;color:#f1f5f9;padding:9px 12px;font-size:15px;font-family:'JetBrains Mono',monospace;outline:none}
+.set-inp:focus{border-color:#60a5fa}
+
+/* Progress */
+.prog-select{margin-bottom:16px}
+.sel{width:100%;background:#151d2e;border:1px solid #475569;border-radius:8px;color:#f1f5f9;padding:12px 14px;font-size:15px;font-family:'DM Sans',sans-serif;outline:none;cursor:pointer;-webkit-appearance:none;appearance:none}
+.empty{text-align:center;padding:40px 20px;color:#94a3b8;font-size:15px}
+.stats-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:16px}
+.stat-card{background:#151d2e;border-radius:10px;padding:16px 12px;text-align:center;border:1px solid #2a3548}
+.stat-val{font-family:'JetBrains Mono',monospace;font-size:20px;font-weight:600;color:#60a5fa}
+.stat-lbl{font-size:12px;color:#94a3b8;margin-top:4px;font-weight:500}
+.chart-box{background:#151d2e;border-radius:12px;padding:18px;margin-bottom:16px;border:1px solid #2a3548;overflow-x:auto}
+.chart-title{font-size:14px;font-weight:600;color:#cbd5e1;margin:0 0 12px}
+.history-box{background:#151d2e;border-radius:12px;padding:18px;border:1px solid #2a3548}
+.hist-row{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid #2a3548;gap:10px}
+.hist-date{font-size:14px;font-weight:600;color:#f1f5f9}
+.hist-week{font-size:11px;font-family:'JetBrains Mono',monospace;color:#94a3b8}
+.hist-sets{flex:1;display:flex;flex-wrap:wrap;gap:5px;justify-content:center}
+.hist-set{font-size:12px;font-family:'JetBrains Mono',monospace;color:#cbd5e1;background:#0a0f1a;padding:3px 8px;border-radius:4px;border:1px solid #2a3548}
+.hist-max{font-family:'JetBrains Mono',monospace;font-size:15px;font-weight:600;color:#60a5fa;text-align:right;min-width:60px}
+
+/* Setup / Plan Builder */
+.section{background:#151d2e;border-radius:12px;padding:18px;margin-bottom:14px;border:1px solid #2a3548}
+.section-title{font-size:15px;font-weight:700;color:#ffffff;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.section-sub{font-size:13px;color:#94a3b8;margin-bottom:12px;line-height:1.5}
+.chip-grid{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:#0a0f1a;border:1px solid #475569;border-radius:8px;padding:10px 14px;font-size:14px;color:#cbd5e1;cursor:pointer;transition:all .15s;font-family:'DM Sans',sans-serif;display:flex;align-items:center;gap:7px}
+.chip.on{background:rgba(96,165,250,.15);border-color:#60a5fa;color:#ffffff}
+.chip-dot{width:10px;height:10px;border-radius:50%;border:2px solid #64748b;flex-shrink:0}
+.chip.on .chip-dot{background:#60a5fa;border-color:#60a5fa}
+.gen-btn{width:100%;background:linear-gradient(135deg,#3b82f6,#2563eb);border:none;border-radius:10px;color:#fff;padding:16px;font-size:16px;font-weight:700;cursor:pointer;font-family:'DM Sans',sans-serif;letter-spacing:.02em;margin-top:8px;transition:opacity .15s}
+.gen-btn:active{opacity:.8}
+.gen-btn:disabled{opacity:.4;cursor:default}
+.day-hdr{display:flex;align-items:baseline;gap:10px;margin-bottom:16px}
+.day-hdr h2{font-size:22px;font-weight:700;color:#ffffff}
+.day-lbl{font-size:14px;color:#60a5fa;font-weight:600;background:rgba(96,165,250,.12);padding:4px 12px;border-radius:20px}
+.day-edit-lbl{font-size:12px;color:#94a3b8;margin-bottom:8px;font-weight:500}
+.add-ex-row{display:flex;gap:8px;margin-top:12px}
+.add-sel{flex:1;background:#0a0f1a;border:1px solid #475569;border-radius:8px;color:#f1f5f9;padding:10px 12px;font-size:14px;font-family:'DM Sans',sans-serif;-webkit-appearance:none;appearance:none;outline:none}
+.add-btn{background:#3b82f6;border:none;border-radius:8px;color:#fff;padding:10px 16px;font-size:14px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;white-space:nowrap}
+.install-banner{background:linear-gradient(135deg,#1e3a5f,#151d2e);border-bottom:1px solid #475569;padding:14px 16px;display:flex;align-items:center;gap:12px;flex-shrink:0}
+.install-banner p{flex:1;font-size:14px;color:#cbd5e1;line-height:1.4}
+.install-banner strong{color:#ffffff}
+.install-close{background:none;border:none;color:#94a3b8;font-size:22px;cursor:pointer;padding:4px 8px}
+.confirm-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:200;display:flex;align-items:center;justify-content:center;padding:20px}
+.confirm-box{background:#151d2e;border:1px solid #475569;border-radius:14px;padding:28px;max-width:360px;width:100%;text-align:center}
+.confirm-box p{font-size:15px;color:#f1f5f9;margin-bottom:18px;line-height:1.5}
+.confirm-btns{display:flex;gap:10px}
+.confirm-btns button{flex:1;padding:12px;border-radius:8px;font-size:15px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;border:none}
+.cbtn-cancel{background:#2a3548;color:#cbd5e1}
+.cbtn-danger{background:#ef4444;color:#fff}
+.help-section{background:#151d2e;border-radius:12px;padding:18px;margin-bottom:14px;border:1px solid #2a3548}
+.help-title{font-size:16px;font-weight:700;color:#ffffff;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.help-step{display:flex;gap:14px;margin-bottom:16px;align-items:flex-start}
+.help-num{width:30px;height:30px;border-radius:50%;background:rgba(96,165,250,.18);color:#60a5fa;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-family:'JetBrains Mono',monospace}
+.help-text{font-size:14px;color:#e2e8f0;line-height:1.6}
+.help-text strong{color:#ffffff}
+.faq-q{font-size:14px;font-weight:600;color:#ffffff;margin-bottom:5px;cursor:pointer;display:flex;align-items:center;gap:6px}
+.faq-a{font-size:14px;color:#cbd5e1;line-height:1.6;margin-bottom:16px;padding-left:22px}
+.faq-divider{border:none;border-top:1px solid #2a3548;margin:14px 0}
+.help-tip{background:rgba(96,165,250,.1);border:1px solid rgba(96,165,250,.25);border-radius:10px;padding:14px 16px;margin-bottom:14px;font-size:14px;color:#cbd5e1;line-height:1.5;display:flex;gap:12px;align-items:flex-start}
+.help-tip-icon{font-size:18px;flex-shrink:0;margin-top:1px}
+
+/* ═══ iPad / tablet responsive ═══ */
+@media(min-width:600px){
+  .scroll-area{padding:20px 28px 60px}
+  .header{padding:env(safe-area-inset-top,16px) 28px 18px}
+  .hdr-title{font-size:26px}
+  .hdr-sub{font-size:14px}
+  .week-pct-num{font-size:26px}
+  .week-nav{padding:14px 28px}
+  .day-tabs{padding:10px 12px 0;gap:4px}
+  .day-tab{padding:12px 8px 14px;min-width:60px}
+  .dt-day{font-size:13px}
+  .dt-date{font-size:18px}
+  .bnav-btn{padding:14px 4px 12px;font-size:12px}
+  .bnav-btn svg{width:24px;height:24px}
+  .ex-card{padding:20px}
+  .ex-name{font-size:17px}
+  .ex-target{font-size:14px}
+  .muscle-tag{font-size:11px}
+  .ex-act{width:34px;height:34px}
+  .chk{width:34px;height:34px}
+  .sets-grid{margin-left:46px}
+  .sets-hdr{grid-template-columns:44px 1fr 1fr;gap:10px}
+  .set-row{grid-template-columns:44px 1fr 1fr;gap:10px}
+  .set-inp{padding:11px 14px;font-size:16px}
+  .inp{padding:11px 14px;font-size:16px}
+  .chip{padding:12px 16px;font-size:15px}
+  .chip-dot{width:12px;height:12px}
+  .section{padding:22px}
+  .section-title{font-size:17px}
+  .section-sub{font-size:14px}
+  .gen-btn{padding:18px;font-size:17px}
+  .sel{padding:14px 16px;font-size:16px}
+  .stat-val{font-size:24px}
+  .stat-lbl{font-size:13px}
+  .day-hdr h2{font-size:26px}
+  .day-lbl{font-size:15px}
+  .add-sel{padding:12px 14px;font-size:15px}
+  .add-btn{padding:12px 20px;font-size:15px}
+  .swap-opt{padding:12px 16px;font-size:15px}
+  .help-title{font-size:18px}
+  .help-text{font-size:15px}
+  .help-num{width:34px;height:34px;font-size:15px}
+  .faq-q{font-size:15px}
+  .faq-a{font-size:15px}
+  .help-tip{font-size:15px;padding:16px 18px}
+  .confirm-box{max-width:420px;padding:32px}
+  .confirm-box p{font-size:16px}
+  .confirm-btns button{padding:14px;font-size:16px}
+  .rest-card{font-size:18px;padding:30px 24px}
+  .swap-menu{min-width:300px}
+  .field-label{font-size:13px}
+  .hist-row{padding:14px 0}
+  .hist-date{font-size:15px}
+  .hist-set{font-size:13px;padding:4px 10px}
+  .hist-max{font-size:17px}
+}
+
+/* ═══ Large iPad / landscape ═══ */
+@media(min-width:900px){
+  .chip-grid{gap:10px}
+  .chip{padding:14px 18px;font-size:16px}
+  .scroll-area{padding:24px 36px 60px}
+  .header{padding:env(safe-area-inset-top,18px) 36px 20px}
+  .week-nav{padding:16px 36px}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+// ═══════════════════════════════════════════════════════════════
+//  EXERCISE DATABASE — all DB/KB/Band/Bodyweight exercises
+// ═══════════════════════════════════════════════════════════════
+const EXERCISE_DB = [
+  // Chest
+  {name:"Incline Dumbbell Press",zone:"chest",type:"weight",equip:["dumbbells","bench"],sets:4,reps:"10-12"},
+  {name:"Flat Dumbbell Press",zone:"chest",type:"weight",equip:["dumbbells","bench"],sets:4,reps:"10-12"},
+  {name:"Dumbbell Flys",zone:"chest",type:"weight",equip:["dumbbells","bench"],sets:3,reps:"12-15"},
+  {name:"DB Floor Press",zone:"chest",type:"weight",equip:["dumbbells"],sets:4,reps:"10-12"},
+  {name:"DB Squeeze Press",zone:"chest",type:"weight",equip:["dumbbells","bench"],sets:3,reps:"12-15"},
+  {name:"KB Floor Press",zone:"chest",type:"weight",equip:["kettlebells"],sets:4,reps:"10-12"},
+  {name:"Pushups",zone:"chest",type:"bodyweight",equip:[],sets:3,reps:"to failure"},
+  {name:"Diamond Pushups",zone:"chest",type:"bodyweight",equip:[],sets:3,reps:"to failure"},
+  {name:"Decline Pushups",zone:"chest",type:"bodyweight",equip:[],sets:3,reps:"12-15"},
+  {name:"Wide-Grip Pushups",zone:"chest",type:"bodyweight",equip:[],sets:3,reps:"to failure"},
+  {name:"Band Chest Fly",zone:"chest",type:"bodyweight",equip:["resistance_bands"],sets:3,reps:"12-15"},
+  {name:"Band Resisted Pushups",zone:"chest",type:"bodyweight",equip:["resistance_bands"],sets:3,reps:"10-12"},
+  // Shoulders
+  {name:"Seated Shoulder Press",zone:"shoulders",type:"weight",equip:["dumbbells","bench"],sets:4,reps:"8-10"},
+  {name:"Standing DB Press",zone:"shoulders",type:"weight",equip:["dumbbells"],sets:4,reps:"8-10"},
+  {name:"Arnold Press",zone:"shoulders",type:"weight",equip:["dumbbells","bench"],sets:4,reps:"8-10"},
+  {name:"KB Push Press",zone:"shoulders",type:"weight",equip:["kettlebells"],sets:4,reps:"8-10"},
+  {name:"Pike Pushups",zone:"shoulders",type:"bodyweight",equip:[],sets:3,reps:"10-12"},
+  {name:"Lateral Raises",zone:"shoulders",type:"weight",equip:["dumbbells"],sets:3,reps:"12-15"},
+  {name:"Band Lateral Raises",zone:"shoulders",type:"bodyweight",equip:["resistance_bands"],sets:3,reps:"12-15"},
+  {name:"Leaning DB Lateral Raises",zone:"shoulders",type:"weight",equip:["dumbbells"],sets:3,reps:"12-15"},
+  {name:"Rear Delt Fly",zone:"shoulders",type:"weight",equip:["dumbbells"],sets:3,reps:"12-15"},
+  {name:"Band Pull-Aparts",zone:"shoulders",type:"bodyweight",equip:["resistance_bands"],sets:3,reps:"15-20"},
+  {name:"Prone DB Y-Raises",zone:"shoulders",type:"weight",equip:["dumbbells"],sets:3,reps:"12-15"},
+  {name:"Band Face Pulls",zone:"shoulders",type:"bodyweight",equip:["resistance_bands"],sets:3,reps:"12-15"},
+  // Triceps
+  {name:"Overhead Tricep Extension",zone:"arms",type:"weight",equip:["dumbbells"],sets:3,reps:"10-12"},
+  {name:"DB Skull Crushers",zone:"arms",type:"weight",equip:["dumbbells","bench"],sets:3,reps:"10-12"},
+  {name:"DB Tricep Kickbacks",zone:"arms",type:"weight",equip:["dumbbells"],sets:3,reps:"12-15"},
+  {name:"Close-Grip Pushups",zone:"arms",type:"bodyweight",equip:[],sets:3,reps:"to failure"},
+  {name:"Band Overhead Extension",zone:"arms",type:"bodyweight",equip:["resistance_bands"],sets:3,reps:"12-15"},
+  // Biceps
+  {name:"Bicep Curls",zone:"arms",type:"weight",equip:["dumbbells"],sets:4,reps:"10-12"},
+  {name:"Hammer Curls",zone:"arms",type:"weight",equip:["dumbbells"],sets:3,reps:"10-12"},
+  {name:"DB Concentration Curls",zone:"arms",type:"weight",equip:["dumbbells"],sets:3,reps:"10-12"},
+  {name:"DB Zottman Curls",zone:"arms",type:"weight",equip:["dumbbells"],sets:3,reps:"10-12"},
+  {name:"KB Curls",zone:"arms",type:"weight",equip:["kettlebells"],sets:3,reps:"10-12"},
+  {name:"Band Curls",zone:"arms",type:"bodyweight",equip:["resistance_bands"],sets:3,reps:"12-15"},
+  {name:"Band Hammer Curls",zone:"arms",type:"bodyweight",equip:["resistance_bands"],sets:3,reps:"12-15"},
+  // Back
+  {name:"Bent-over Rows",zone:"back",type:"weight",equip:["dumbbells"],sets:4,reps:"10-12"},
+  {name:"One-Arm Dumbbell Row",zone:"back",type:"weight",equip:["dumbbells"],sets:3,reps:"10 each"},
+  {name:"DB Renegade Rows",zone:"back",type:"weight",equip:["dumbbells"],sets:3,reps:"8 each"},
+  {name:"KB Bent-over Row",zone:"back",type:"weight",equip:["kettlebells"],sets:4,reps:"10-12"},
+  {name:"KB Single-Arm Row",zone:"back",type:"weight",equip:["kettlebells"],sets:3,reps:"10 each"},
+  {name:"Band Bent-over Row",zone:"back",type:"bodyweight",equip:["resistance_bands"],sets:4,reps:"12-15"},
+  {name:"Resistance Band Rows",zone:"back",type:"bodyweight",equip:["resistance_bands"],sets:4,reps:"12"},
+  {name:"Inverted Rows",zone:"back",type:"bodyweight",equip:[],sets:3,reps:"10-12"},
+  {name:"Dumbbell Shrugs",zone:"back",type:"weight",equip:["dumbbells"],sets:3,reps:"12-15"},
+  {name:"DB Farmer's Carries",zone:"back",type:"weight",equip:["dumbbells"],sets:3,reps:"30m"},
+  {name:"Resistance Band Face Pulls",zone:"back",type:"bodyweight",equip:["resistance_bands"],sets:3,reps:"12-15"},
+  // Core
+  {name:"Plank to Pushup",zone:"core",type:"bodyweight",equip:[],sets:3,reps:"12"},
+  {name:"Russian Twists (DB)",zone:"core",type:"weight",equip:["dumbbells"],sets:3,reps:"30 secs"},
+  {name:"Leg Raises",zone:"core",type:"bodyweight",equip:[],sets:3,reps:"12-15"},
+  {name:"Mountain Climbers",zone:"core",type:"bodyweight",equip:[],sets:3,reps:"30 secs"},
+  {name:"Sit-ups",zone:"core",type:"bodyweight",equip:[],sets:3,reps:"15-20"},
+  {name:"Dead Bug",zone:"core",type:"bodyweight",equip:[],sets:3,reps:"10 each"},
+  {name:"Bicycle Crunches",zone:"core",type:"bodyweight",equip:[],sets:3,reps:"20"},
+  {name:"V-Ups",zone:"core",type:"bodyweight",equip:[],sets:3,reps:"12-15"},
+  {name:"Hollow Body Hold",zone:"core",type:"bodyweight",equip:[],sets:3,reps:"30 secs"},
+  {name:"DB Woodchoppers",zone:"core",type:"weight",equip:["dumbbells"],sets:3,reps:"12 each"},
+  {name:"Band Pallof Press",zone:"core",type:"bodyweight",equip:["resistance_bands"],sets:3,reps:"10 each"},
+  {name:"KB Halo",zone:"core",type:"weight",equip:["kettlebells"],sets:3,reps:"8 each"},
+  {name:"Flutter Kicks",zone:"core",type:"bodyweight",equip:[],sets:3,reps:"30 secs"},
+  {name:"Reverse Crunches",zone:"core",type:"bodyweight",equip:[],sets:3,reps:"15"},
+  // Legs
+  {name:"Goblet Squats",zone:"legs",type:"weight",equip:["dumbbells"],sets:4,reps:"12"},
+  {name:"KB Front Squats",zone:"legs",type:"weight",equip:["kettlebells"],sets:4,reps:"12"},
+  {name:"DB Bulgarian Split Squats",zone:"legs",type:"weight",equip:["dumbbells","bench"],sets:3,reps:"10 each"},
+  {name:"DB Lunges",zone:"legs",type:"weight",equip:["dumbbells"],sets:3,reps:"10 each"},
+  {name:"Band Squats",zone:"legs",type:"bodyweight",equip:["resistance_bands"],sets:4,reps:"15"},
+  {name:"Kettlebell Swings",zone:"legs",type:"weight",equip:["kettlebells"],sets:4,reps:"15"},
+  {name:"DB Swings",zone:"legs",type:"weight",equip:["dumbbells"],sets:4,reps:"15"},
+  {name:"Dumbbell Romanian Deadlift",zone:"legs",type:"weight",equip:["dumbbells"],sets:4,reps:"10"},
+  {name:"Single-Leg DB RDL",zone:"legs",type:"weight",equip:["dumbbells"],sets:3,reps:"10 each"},
+  {name:"KB Romanian Deadlift",zone:"legs",type:"weight",equip:["kettlebells"],sets:4,reps:"10"},
+  {name:"Glute Bridges (DB)",zone:"legs",type:"weight",equip:["dumbbells"],sets:3,reps:"15"},
+  {name:"Nordic Curls",zone:"legs",type:"bodyweight",equip:[],sets:3,reps:"6-8"},
+  {name:"Band Good Mornings",zone:"legs",type:"bodyweight",equip:["resistance_bands"],sets:3,reps:"12-15"},
+  {name:"Band Pull-Throughs",zone:"legs",type:"bodyweight",equip:["resistance_bands"],sets:3,reps:"15"},
+  // Conditioning / Cardio
+  {name:"Punching Bag Combos",zone:"conditioning",type:"bodyweight",equip:["punching_bag"],sets:3,reps:"2 min"},
+  {name:"Shadow Boxing",zone:"conditioning",type:"bodyweight",equip:[],sets:3,reps:"2 min"},
+  {name:"KB Snatches",zone:"conditioning",type:"weight",equip:["kettlebells"],sets:3,reps:"10 each"},
+  {name:"Burpees",zone:"conditioning",type:"bodyweight",equip:[],sets:3,reps:"10"},
+  {name:"Jump Rope",zone:"conditioning",type:"bodyweight",equip:["jump_rope"],sets:3,reps:"2 min"},
+  {name:"High Knees",zone:"conditioning",type:"bodyweight",equip:[],sets:3,reps:"30 secs"},
+  // Cardio
+  {name:"Cycling",zone:"cardio",type:"cardio",equip:["bike"],dist:"6-10km"},
+  {name:"Running",zone:"cardio",type:"cardio",equip:[],dist:"3-5km"},
+  {name:"Rowing Machine",zone:"cardio",type:"cardio",equip:["rowing_machine"],dist:"2-4km"},
+  {name:"Swimming",zone:"cardio",type:"cardio",equip:["pool"],dist:"1-2km"},
+  // Smith Machine
+  {name:"Smith Machine Bench Press",zone:"chest",type:"weight",equip:["smith_machine"],sets:4,reps:"10-12"},
+  {name:"Smith Machine Incline Press",zone:"chest",type:"weight",equip:["smith_machine"],sets:4,reps:"10-12"},
+  {name:"Smith Machine Shoulder Press",zone:"shoulders",type:"weight",equip:["smith_machine"],sets:4,reps:"8-10"},
+  {name:"Smith Machine Squats",zone:"legs",type:"weight",equip:["smith_machine"],sets:4,reps:"12"},
+  {name:"Smith Machine Lunges",zone:"legs",type:"weight",equip:["smith_machine"],sets:3,reps:"10 each"},
+  {name:"Smith Machine RDL",zone:"legs",type:"weight",equip:["smith_machine"],sets:4,reps:"10"},
+  {name:"Smith Machine Calf Raises",zone:"legs",type:"weight",equip:["smith_machine"],sets:4,reps:"15"},
+  {name:"Smith Machine Bent-over Row",zone:"back",type:"weight",equip:["smith_machine"],sets:4,reps:"10-12"},
+  {name:"Smith Machine Close-Grip Press",zone:"arms",type:"weight",equip:["smith_machine"],sets:3,reps:"10-12"},
+  {name:"Smith Machine Hip Thrusts",zone:"legs",type:"weight",equip:["smith_machine"],sets:4,reps:"12"},
+  // Stepper
+  {name:"Stepper",zone:"cardio",type:"cardio",equip:["stepper"],dist:"20-30 min"},
+  {name:"Stepper Intervals",zone:"conditioning",type:"bodyweight",equip:["stepper"],sets:5,reps:"2 min on / 1 min off"},
+  // Treadmill
+  {name:"Treadmill Run",zone:"cardio",type:"cardio",equip:["treadmill"],dist:"3-5km"},
+  {name:"Treadmill Incline Walk",zone:"cardio",type:"cardio",equip:["treadmill"],dist:"30 min"},
+  {name:"Treadmill HIIT Sprints",zone:"conditioning",type:"bodyweight",equip:["treadmill"],sets:8,reps:"30s sprint / 30s rest"},
+];
+
+const EQUIPMENT_LIST = [
+  {id:"dumbbells",name:"Dumbbells",icon:"🏋️"},
+  {id:"kettlebells",name:"Kettlebells",icon:"🔔"},
+  {id:"resistance_bands",name:"Resistance Bands",icon:"🟡"},
+  {id:"bench",name:"Bench",icon:"🪑"},
+  {id:"pull_up_bar",name:"Pull-up Bar",icon:"🔩"},
+  {id:"bike",name:"Bike / Spin Bike",icon:"🚴"},
+  {id:"jump_rope",name:"Jump Rope",icon:"🪢"},
+  {id:"punching_bag",name:"Punching Bag",icon:"🥊"},
+  {id:"rowing_machine",name:"Rowing Machine",icon:"🚣"},
+  {id:"yoga_mat",name:"Yoga Mat",icon:"🧘"},
+  {id:"foam_roller",name:"Foam Roller",icon:"🧵"},
+  {id:"ab_wheel",name:"Ab Wheel",icon:"☸️"},
+  {id:"dip_station",name:"Dip Station",icon:"⬇️"},
+  {id:"trx",name:"TRX / Suspension",icon:"🪝"},
+  {id:"pool",name:"Pool Access",icon:"🏊"},
+  {id:"smith_machine",name:"Smith Machine",icon:"🔧"},
+  {id:"stepper",name:"Stepper",icon:"🪜"},
+  {id:"treadmill",name:"Treadmill",icon:"🏃"},
+];
+
+const BODY_ZONES = [
+  {id:"chest",name:"Chest",icon:"💪"},
+  {id:"shoulders",name:"Shoulders",icon:"🔝"},
+  {id:"back",name:"Back",icon:"🔙"},
+  {id:"arms",name:"Arms",icon:"💪"},
+  {id:"core",name:"Core",icon:"🎯"},
+  {id:"legs",name:"Legs",icon:"🦵"},
+  {id:"conditioning",name:"Conditioning",icon:"🔥"},
+  {id:"cardio",name:"Cardio",icon:"❤️"},
+];
+
+const DAYS=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+const STORAGE_KEY="workout-pwa-v2";
+
+// ═══════════════════════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════════════════════
+let S={logData:{},swaps:{},equipment:["dumbbells","resistance_bands"],focusZones:["chest","shoulders","back","arms","core","cardio"],trainingDays:["Monday","Tuesday","Thursday","Saturday"],plan:null};
+let U={week:getWeekId(new Date()),day:DAYS[(new Date().getDay()||7)-1],tab:"log",progEx:"Incline Dumbbell Press",openSwap:null,installDismissed:false,confirmAction:null};
+
+function load(){try{const r=localStorage.getItem(STORAGE_KEY);if(r){const p=JSON.parse(r);Object.assign(S,p)}}catch(e){}}
+function save(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(S))}catch(e){}}
+
+// ═══════════════════════════════════════════════════════════════
+//  DATE HELPERS
+// ═══════════════════════════════════════════════════════════════
+function getWeekId(d){d=new Date(d);d.setHours(0,0,0,0);const dn=d.getDay()||7;d.setDate(d.getDate()+4-dn);const ys=new Date(d.getFullYear(),0,1);const wn=Math.ceil(((d-ys)/864e5+1)/7);return`${d.getFullYear()}-W${String(wn).padStart(2,"0")}`}
+function getWeekDates(w){const[y,ws]=w.split("-W");const j=new Date(parseInt(y),0,4);const dw=j.getDay()||7;const m=new Date(j);m.setDate(j.getDate()-dw+1+(parseInt(ws)-1)*7);return DAYS.map((_,i)=>{const d=new Date(m);d.setDate(m.getDate()+i);return d})}
+function fmtDate(d){return d.toLocaleDateString("en-AU",{day:"numeric",month:"short"})}
+function navWeek(w,delta){const d=new Date(getWeekDates(w)[0]);d.setDate(d.getDate()+delta*7);return getWeekId(d)}
+
+// ═══════════════════════════════════════════════════════════════
+//  PLAN GENERATOR
+// ═══════════════════════════════════════════════════════════════
+function generatePlan(){
+  const eq=new Set(S.equipment);
+  const zones=S.focusZones;
+  const trainDays=S.trainingDays||[];
+  const avail=EXERCISE_DB.filter(e=>e.equip.every(r=>eq.has(r)));
+  const byZone={};
+  avail.forEach(e=>{if(!byZone[e.zone])byZone[e.zone]=[];byZone[e.zone].push(e)});
+
+  function pick(zone,count,exclude){
+    const pool=(byZone[zone]||[]).filter(e=>!exclude.has(e.name));
+    return pool.sort(()=>Math.random()-.5).slice(0,count);
+  }
+
+  const plan={};
+  const hasCardio=zones.includes("cardio");
+  const cardioExs=byZone["cardio"]||[];
+  const cardio=cardioExs.length?cardioExs[Math.floor(Math.random()*cardioExs.length)]:null;
+  const trainZones=zones.filter(z=>z!=="cardio");
+
+  // Assign workout themes to the selected training days
+  const themes=[];
+  const pushZones=["chest","shoulders","arms"].filter(z=>trainZones.includes(z));
+  const pullZones=["back","arms"].filter(z=>trainZones.includes(z));
+  const coreZones=["core","conditioning"].filter(z=>trainZones.includes(z));
+  const legZones=["legs"].filter(z=>trainZones.includes(z));
+
+  if(pushZones.length) themes.push({label:"Push",zones:pushZones});
+  if(pullZones.length) themes.push({label:"Pull",zones:pullZones});
+  if(coreZones.length) themes.push({label:"Core + Conditioning",zones:coreZones});
+  if(legZones.length) themes.push({label:"Legs",zones:legZones});
+  // Fill remaining slots with full body
+  const allTrainZones=trainZones.length?trainZones:zones;
+  while(themes.length<trainDays.length) themes.push({label:"Full Body",zones:[...allTrainZones]});
+
+  const usedNames=new Set();
+
+  function buildDay(label,zoneList,maxEx){
+    const exs=[];
+    const perZone=Math.max(2,Math.ceil(maxEx/Math.max(zoneList.length,1)));
+    zoneList.forEach(z=>{
+      pick(z,perZone,usedNames).forEach(e=>{if(exs.length<maxEx){exs.push({...e});usedNames.add(e.name)}});
+    });
+    if(hasCardio&&cardio) exs.push({...cardio});
+    return{label,exercises:exs.length?exs:[{name:"Rest Day",type:"rest"}]};
+  }
+
+  DAYS.forEach(d=>{
+    const tIdx=trainDays.indexOf(d);
+    if(tIdx>=0){
+      const theme=themes[tIdx%themes.length];
+      // Clear used names for full body days to allow variety
+      if(theme.label==="Full Body") usedNames.clear();
+      plan[d]=buildDay(theme.label,theme.zones,7);
+    } else {
+      plan[d]={label:"Rest / Recovery",exercises:[{name:"Light Stretching or Walk",type:"rest"}]};
+    }
+  });
+
+  S.plan=plan;
+  save();
+}
+
+function getCurrentPlan(){return S.plan||null}
+function getPlanForDay(day){return S.plan?S.plan[day]:null}
+
+// ═══════════════════════════════════════════════════════════════
+//  LOGIC HELPERS
+// ═══════════════════════════════════════════════════════════════
+function dk(w,d){return`${w}::${d}`}
+function sk(w,d,i){return`${w}::${d}::${i}`}
+function getEffName(w,d,i,orig){return S.swaps[sk(w,d,i)]||orig}
+function getDayCompletion(day,week){
+  const p=getPlanForDay(day);if(!p)return -1;
+  const key=dk(week,day),dd=S.logData[key]||{};
+  const exs=p.exercises.filter(e=>e.type!=="rest");
+  if(!exs.length)return -1;
+  return exs.filter((e,i)=>{const n=getEffName(week,day,i,e.name);return dd[n]?.done}).length/exs.length;
+}
+function ensureData(eName){const k=dk(U.week,U.day);if(!S.logData[k])S.logData[k]={};if(!S.logData[k][eName])S.logData[k][eName]={};return S.logData[k][eName]}
+function getProgressData(exName){
+  const entries=[];
+  Object.keys(S.logData).filter(k=>S.logData[k]?.[exName]?.sets?.some(s=>s?.weight)).sort().forEach(key=>{
+    const[w,d]=key.split("::");const ed=S.logData[key][exName];const sets=ed.sets||[];
+    const mw=Math.max(...sets.filter(s=>s?.weight).map(s=>parseFloat(s.weight)||0));
+    if(mw>0)entries.push({week:w,day:d,maxWeight:mw,sets});
+  });
+  return entries;
+}
+function getAllWeightExercises(){
+  const s=new Set();
+  EXERCISE_DB.forEach(e=>{if(e.type==="weight")s.add(e.name)});
+  return[...s].sort();
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  ICONS
+// ═══════════════════════════════════════════════════════════════
+const I={
+  chevL:'<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M13 4l-6 6 6 6"/></svg>',
+  chevR:'<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M7 4l6 6-6 6"/></svg>',
+  db:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6.5 6.5h11M6 3v18M18 3v18M3 6h6M15 6h6M3 18h6M15 18h6"/></svg>',
+  bike:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path d="M15 6a1 1 0 100-2 1 1 0 000 2zM12 17.5V14l-3-3 4-3 2 3h3"/></svg>',
+  flame:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 12c0-3 2.5-6 2.5-6S17 9 17 12a5 5 0 01-10 0c0-2 1.5-4 2.5-5.5.5 2 2.5 3.5 2.5 5.5z"/></svg>',
+  swap:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3l4 4-4 4"/><path d="M20 7H4"/><path d="M8 21l-4-4 4-4"/><path d="M4 17h16"/></svg>',
+  chevD:'<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 4.5l3 3 3-3"/></svg>',
+  reset:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M3 12a9 9 0 109-9"/><path d="M3 3v6h6"/></svg>',
+  up:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>',
+  down:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>',
+  trash:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/></svg>',
+  trend:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 18l5-5 4 4 9-11"/><path d="M17 6h4v4"/></svg>',
+  log:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 14l2 2 4-4"/></svg>',
+  gear:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>',
+  help:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3"/><circle cx="12" cy="17" r=".5" fill="currentColor"/></svg>',
+};
+
+// ═══════════════════════════════════════════════════════════════
+//  RENDER
+// ═══════════════════════════════════════════════════════════════
+function render(){
+  const plan=getCurrentPlan();
+  const wk=U.week,dy=U.day;
+  const wDates=getWeekDates(wk);
+  const today=new Date().toDateString();
+  const isThisWeek=wk===getWeekId(new Date());
+  let h='';
+
+  // Install banner
+  const isIos=/iPad|iPhone|iPod/.test(navigator.userAgent);
+  const isStandalone=window.matchMedia('(display-mode:standalone)').matches||navigator.standalone;
+  if(isIos&&!isStandalone&&!U.installDismissed) h+=`<div class="install-banner"><p><strong>Install this app:</strong> Tap Share → "Add to Home Screen"</p><button class="install-close" onclick="U.installDismissed=true;render()">×</button></div>`;
+
+  // Header
+  if(plan&&(U.tab==='log'||U.tab==='progress')){
+    let wComp=0,actD=0;
+    DAYS.forEach(d=>{const c=getDayCompletion(d,wk);if(c>=0){wComp+=c;actD++}});
+    const wPct=actD?Math.round(wComp/actD*100):0;
+    h+=`<div class="header"><div class="header-inner"><div><div class="hdr-title">WORKOUT LOG</div><div class="hdr-sub">Custom Program</div></div><div class="week-pct"><div class="week-pct-num">${wPct}%</div><div class="week-pct-bar"><div class="week-pct-fill" style="width:${wPct}%"></div></div><div class="week-pct-cap">week complete</div></div></div></div>`;
+
+    // Week nav
+    h+=`<div class="week-nav"><button class="nav-btn" onclick="U.week=navWeek(U.week,-1);U.openSwap=null;render()">${I.chevL}</button><div class="week-lbl"><span class="week-id">${wk}</span><span class="week-rng">${fmtDate(wDates[0])} – ${fmtDate(wDates[6])}</span></div><button class="nav-btn" onclick="U.week=navWeek(U.week,1);U.openSwap=null;render()">${I.chevR}</button>`;
+    if(!isThisWeek) h+=`<button class="today-btn" onclick="U.week=getWeekId(new Date());U.day=DAYS[(new Date().getDay()||7)-1];U.openSwap=null;render()">Today</button>`;
+    h+=`</div>`;
+
+    // Day tabs
+    h+=`<div class="day-tabs">`;
+    DAYS.forEach((d,i)=>{
+      const active=d===dy;const comp=getDayCompletion(d,wk);const isToday=isThisWeek&&wDates[i].toDateString()===today;
+      const cls=['day-tab'];if(active)cls.push('active');if(isToday&&!active)cls.push('is-today');
+      let dot='';if(comp>0)dot=`<div class="dt-dot" style="background:${comp>=1?'#22c55e':'#f59e0b'}"></div>`;
+      h+=`<button class="${cls.join(' ')}" onclick="U.day='${d}';U.openSwap=null;render()"><span class="dt-day">${d.slice(0,3)}</span><span class="dt-date">${wDates[i].getDate()}</span>${dot}</button>`;
+    });
+    h+=`</div>`;
+  } else {
+    h+=`<div class="header"><div class="header-inner"><div><div class="hdr-title">WORKOUT LOG</div><div class="hdr-sub">${U.tab==='help'?'Help & FAQ':'Setup & Plan Builder'}</div></div></div></div>`;
+  }
+
+  // Scroll area
+  h+=`<div class="scroll-area">`;
+
+  if(U.tab==='setup'){
+    h+=renderSetup();
+  } else if(U.tab==='log'){
+    h+=renderLog();
+  } else if(U.tab==='progress'){
+    h+=renderProgress();
+  } else if(U.tab==='help'){
+    h+=renderHelp();
+  }
+
+  h+=`</div>`; // scroll-area
+
+  // Bottom nav
+  h+=`<div class="bottom-nav">`;
+  h+=`<button class="bnav-btn ${U.tab==='log'?'active':''}" onclick="U.tab='log';render()">${I.log}<span>Log</span></button>`;
+  h+=`<button class="bnav-btn ${U.tab==='progress'?'active':''}" onclick="U.tab='progress';render()">${I.trend}<span>Progress</span></button>`;
+  h+=`<button class="bnav-btn ${U.tab==='setup'?'active':''}" onclick="U.tab='setup';render()">${I.gear}<span>Setup</span></button>`;
+  h+=`<button class="bnav-btn ${U.tab==='help'?'active':''}" onclick="U.tab='help';render()">${I.help}<span>Help</span></button>`;
+  h+=`</div>`;
+
+  // Confirm dialog
+  if(U.confirmAction){
+    h+=`<div class="confirm-overlay"><div class="confirm-box"><p>${U.confirmAction.msg}</p><div class="confirm-btns"><button class="cbtn-cancel" onclick="U.confirmAction=null;render()">Cancel</button><button class="cbtn-danger" onclick="U.confirmAction.fn();U.confirmAction=null;render()">${U.confirmAction.label||'Delete'}</button></div></div></div>`;
+  }
+
+  document.getElementById('app').innerHTML=h;
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  SETUP VIEW
+// ═══════════════════════════════════════════════════════════════
+function renderSetup(){
+  let h='';
+  // Equipment
+  h+=`<div class="section"><div class="section-title">🏋️ My Equipment</div><div class="section-sub">Select all the equipment you have access to</div><div class="chip-grid">`;
+  EQUIPMENT_LIST.forEach(eq=>{
+    const on=S.equipment.includes(eq.id);
+    h+=`<button class="chip ${on?'on':''}" onclick="toggleEquip('${eq.id}')"><span class="chip-dot"></span>${eq.icon} ${eq.name}</button>`;
+  });
+  h+=`</div></div>`;
+
+  // Body Focus
+  h+=`<div class="section"><div class="section-title">🎯 Body Focus Zones</div><div class="section-sub">Choose which areas to prioritise in your program</div><div class="chip-grid">`;
+  BODY_ZONES.forEach(z=>{
+    const on=S.focusZones.includes(z.id);
+    h+=`<button class="chip ${on?'on':''}" onclick="toggleZone('${z.id}')"><span class="chip-dot"></span>${z.icon} ${z.name}</button>`;
+  });
+  h+=`</div></div>`;
+
+  // Training Days
+  h+=`<div class="section"><div class="section-title">📅 Training Days</div><div class="section-sub">Pick which days you want to train — the rest become recovery days</div><div class="chip-grid">`;
+  DAYS.forEach(d=>{
+    const on=(S.trainingDays||[]).includes(d);
+    h+=`<button class="chip ${on?'on':''}" onclick="toggleTrainDay('${d}')"><span class="chip-dot"></span>${d.slice(0,3)}</button>`;
+  });
+  h+=`</div></div>`;
+
+  // Generate
+  const canGen=S.focusZones.length>0&&(S.trainingDays||[]).length>0;
+  h+=`<div class="section"><div class="section-title">⚡ Generate Plan</div><div class="section-sub">Build a weekly program for your ${(S.trainingDays||[]).length} training day${(S.trainingDays||[]).length===1?'':'s'} based on your equipment and focus zones. ${S.plan?'This will replace your current plan — logged data is kept.':''}</div>`;
+  h+=`<button class="gen-btn" ${canGen?'':'disabled'} onclick="generatePlan();U.tab='log';render()">Generate Weekly Plan</button></div>`;
+
+  // Current plan summary
+  if(S.plan){
+    h+=`<div class="section"><div class="section-title">📋 Current Plan</div>`;
+    DAYS.forEach(d=>{
+      const p=S.plan[d];if(!p)return;
+      const isRest=p.exercises.length===1&&p.exercises[0].type==='rest';
+      h+=`<div style="margin-bottom:8px"><span style="font-size:13px;font-weight:600;color:#f1f5f9">${d}</span> <span style="font-size:12px;color:#3b82f6;font-weight:500">${p.label}</span>`;
+      if(!isRest) h+=`<span style="font-size:11px;color:#475569;margin-left:6px">${p.exercises.length} exercises</span>`;
+      h+=`</div>`;
+    });
+    h+=`</div>`;
+  }
+
+  return h;
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  LOG VIEW
+// ═══════════════════════════════════════════════════════════════
+function renderLog(){
+  const plan=getCurrentPlan();
+  if(!plan) return`<div class="empty">${I.gear}<p style="margin-top:12px">No plan generated yet.</p><p style="opacity:.6;font-size:13px">Go to Setup to select your equipment and focus zones, then generate a plan.</p><button class="gen-btn" style="max-width:200px;margin:16px auto 0" onclick="U.tab='setup';render()">Go to Setup</button></div>`;
+
+  const dy=U.day,wk=U.week;
+  const dayPlan=plan[dy];
+  if(!dayPlan) return`<div class="empty"><p>No plan for ${dy}</p></div>`;
+
+  const key=dk(wk,dy);
+  const dd=S.logData[key]||{};
+  let h='';
+
+  h+=`<div class="day-hdr"><h2>${dy}</h2><span class="day-lbl">${dayPlan.label}</span></div>`;
+
+  dayPlan.exercises.forEach((orig,idx)=>{
+    const swKey=sk(wk,dy,idx);
+    const swappedName=S.swaps[swKey];
+    const effName=swappedName||orig.name;
+    const isSwapped=swappedName&&swappedName!==orig.name;
+    const exData=dd[effName]||{};
+    const isDone=exData.done;
+    const isOpen=U.openSwap===idx;
+
+    // Find alternatives (same zone exercises)
+    const exInfo=EXERCISE_DB.find(e=>e.name===orig.name);
+    const zone=exInfo?exInfo.zone:null;
+    const eq=new Set(S.equipment);
+    const alts=zone?EXERCISE_DB.filter(e=>e.zone===zone&&e.name!==orig.name&&e.equip.every(r=>eq.has(r))):[];
+
+    if(orig.type==='rest'){
+      h+=`<div class="rest-card"><span style="font-size:22px">🧘</span><span>${orig.name}</span></div>`;
+      return;
+    }
+
+    // Move/remove buttons
+    const canUp=idx>0&&dayPlan.exercises[idx-1].type!=='rest';
+    const canDown=idx<dayPlan.exercises.length-1;
+    let actionsH=`<div class="ex-actions">`;
+    if(canUp) actionsH+=`<button class="ex-act" onclick="moveEx(${idx},-1)">${I.up}</button>`;
+    if(canDown) actionsH+=`<button class="ex-act" onclick="moveEx(${idx},1)">${I.down}</button>`;
+    actionsH+=`<button class="ex-act danger" onclick="removeEx(${idx})">${I.trash}</button></div>`;
+
+    // Swap dropdown
+    let swapH='';
+    if(alts.length){
+      swapH+=`<div class="swap-wrap"><button class="swap-btn ${isSwapped?'active':''}" onclick="event.stopPropagation();U.openSwap=U.openSwap===${idx}?null:${idx};render()">${I.swap} ${I.chevD}</button>`;
+      if(isOpen){
+        swapH+=`<div class="swap-menu"><div class="swap-menu-hdr"><span class="swap-muscle">${zone}</span><span class="swap-menu-title">Alternatives</span></div>`;
+        swapH+=`<button class="swap-opt ${!isSwapped?'active':''}" onclick="delete S.swaps['${esc(swKey)}'];U.openSwap=null;save();render()"><span>${orig.name}</span><span class="swap-default">default</span></button>`;
+        alts.forEach(a=>{swapH+=`<button class="swap-opt ${effName===a.name?'active':''}" onclick="S.swaps['${esc(swKey)}']='${esc(a.name)}';U.openSwap=null;save();render()">${a.name}</button>`});
+        swapH+=`</div>`;
+      }
+      swapH+=`</div>`;
+    }
+
+    let swappedTag=isSwapped?`<div class="swapped-tag">${I.swap} from ${orig.name}<button class="reset-btn" onclick="delete S.swaps['${esc(swKey)}'];save();render()">${I.reset} Reset</button></div>`:'';
+    const muscleH=zone?`<div class="muscle-tag">${zone}</div>`:'';
+    const cls=['ex-card'];if(isDone)cls.push('done');if(isSwapped)cls.push('swapped');
+    const ico=orig.type==='cardio'?I.bike:orig.type==='weight'?I.db:I.flame;
+
+    if(orig.type==='cardio'){
+      const dist=exData.distance||'',time=exData.time||'';
+      let paceH='';
+      if(dist&&time&&parseFloat(time)>0) paceH=`<div class="cardio-field"><span class="field-label">Avg Pace</span><div class="pace-val">${(parseFloat(time)/parseFloat(dist)).toFixed(1)} min/km</div></div>`;
+      h+=`<div class="${cls.join(' ')}"><div class="ex-hdr"><button class="chk ${isDone?'done':''}" onclick="toggleDone('${esc(effName)}')">${isDone?'✓':''}</button><div class="ex-info"><div class="ex-name-row"><div class="ex-name">${ico} ${effName}</div>${swapH}</div>${swappedTag}${muscleH}<div class="ex-target">Target: ${orig.dist||'—'}</div></div>${actionsH}</div><div class="cardio-inputs"><div class="cardio-field"><span class="field-label">Distance (km)</span><input type="number" step="0.1" class="inp" placeholder="0.0" value="${dist}" oninput="updCardio('${esc(effName)}','distance',this.value)"></div><div class="cardio-field"><span class="field-label">Time (min)</span><input type="number" class="inp" placeholder="0" value="${time}" oninput="updCardio('${esc(effName)}','time',this.value)"></div>${paceH}</div></div>`;
+      return;
+    }
+
+    const numSets=orig.sets||3;const sets=exData.sets||[];
+    let setsH=`<div class="sets-grid"><div class="sets-hdr"><span class="set-lbl">Set</span>${orig.type==='weight'?'<span class="set-lbl">Wt (kg)</span>':''}<span class="set-lbl">Reps</span></div>`;
+    for(let si=0;si<numSets;si++){const s=sets[si]||{};setsH+=`<div class="set-row"><span class="set-num">${si+1}</span>${orig.type==='weight'?`<input type="number" step="0.5" class="set-inp" placeholder="kg" value="${s.weight||''}" oninput="updSet('${esc(effName)}',${si},'weight',this.value)">`:''}<input type="text" class="set-inp" placeholder="reps" value="${s.reps||''}" oninput="updSet('${esc(effName)}',${si},'reps',this.value)"></div>`}
+    setsH+=`</div>`;
+
+    h+=`<div class="${cls.join(' ')}"><div class="ex-hdr"><button class="chk ${isDone?'done':''}" onclick="toggleDone('${esc(effName)}')">${isDone?'✓':''}</button><div class="ex-info"><div class="ex-name-row"><div class="ex-name">${ico} ${effName}</div>${swapH}</div>${swappedTag}${muscleH}<div class="ex-target">${orig.sets} × ${orig.reps}</div></div>${actionsH}</div>${setsH}</div>`;
+  });
+
+  // Add exercise
+  const eq2=new Set(S.equipment);
+  const availExs=EXERCISE_DB.filter(e=>e.type!=='rest'&&e.equip.every(r=>eq2.has(r))).sort((a,b)=>a.name.localeCompare(b.name));
+  h+=`<div class="add-ex-row"><select class="add-sel" id="addExSel"><option value="">Add exercise…</option>`;
+  let lastZone='';
+  availExs.forEach(e=>{
+    if(e.zone!==lastZone){h+=`<option disabled>── ${e.zone.toUpperCase()} ──</option>`;lastZone=e.zone}
+    h+=`<option value="${esc(e.name)}">${e.name}</option>`;
+  });
+  h+=`</select><button class="add-btn" onclick="addExToDay()">+ Add</button></div>`;
+
+  return h;
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  PROGRESS VIEW
+// ═══════════════════════════════════════════════════════════════
+function renderProgress(){
+  let h='';
+  const allEx=getAllWeightExercises();
+  let opts='';allEx.forEach(e=>opts+=`<option value="${esc(e)}" ${e===U.progEx?'selected':''}>${e}</option>`);
+  h+=`<div class="prog-select"><span class="field-label">Exercise</span><select class="sel" onchange="U.progEx=this.value;render()">${opts}</select></div>`;
+  const pd=getProgressData(U.progEx);
+  if(!pd.length){
+    h+=`<div class="empty">${I.db}<p style="margin-top:12px">No data logged yet for ${U.progEx}.</p><p style="opacity:.6;font-size:13px">Start logging sets and weights to track progress.</p></div>`;
+  } else {
+    const latestMax=pd[pd.length-1].maxWeight,allTimeMax=Math.max(...pd.map(d=>d.maxWeight));
+    h+=`<div class="stats-row"><div class="stat-card"><div class="stat-val">${latestMax} kg</div><div class="stat-lbl">Latest Max</div></div><div class="stat-card"><div class="stat-val">${allTimeMax} kg</div><div class="stat-lbl">All-Time Best</div></div><div class="stat-card"><div class="stat-val">${pd.length}</div><div class="stat-lbl">Sessions</div></div></div>`;
+    if(pd.length>=2){
+      const maxW=Math.max(...pd.map(d=>d.maxWeight)),minW=Math.min(...pd.map(d=>d.maxWeight));
+      const rng=maxW-minW||1,pad=rng*.15,cH=160,cW=Math.max(pd.length*60,300);
+      const pts=pd.map((d,i)=>({x:(i/(pd.length-1))*(cW-40)+20,y:cH-20-((d.maxWeight-minW+pad)/(rng+pad*2))*(cH-40),...d}));
+      const lp=pts.map((p,i)=>`${i===0?'M':'L'} ${p.x} ${p.y}`).join(' ');
+      const ap=lp+` L ${pts[pts.length-1].x} ${cH-20} L ${pts[0].x} ${cH-20} Z`;
+      let svg=`<svg width="${cW}" height="${cH+20}" style="display:block"><defs><linearGradient id="ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#3b82f6" stop-opacity=".3"/><stop offset="100%" stop-color="#3b82f6" stop-opacity="0"/></linearGradient></defs><path d="${ap}" fill="url(#ag)"/><path d="${lp}" fill="none" stroke="#3b82f6" stroke-width="2.5" stroke-linejoin="round"/>`;
+      pts.forEach(p=>{svg+=`<circle cx="${p.x}" cy="${p.y}" r="5" fill="#0f172a" stroke="#3b82f6" stroke-width="2.5"/><text x="${p.x}" y="${p.y-12}" text-anchor="middle" fill="#94a3b8" font-size="11">${p.maxWeight}</text><text x="${p.x}" y="${cH+12}" text-anchor="middle" fill="#475569" font-size="9">${p.day.slice(0,3)}</text>`});
+      svg+=`</svg>`;h+=`<div class="chart-box"><div class="chart-title">Max Weight Over Time</div><div style="overflow-x:auto">${svg}</div></div>`;
+    }
+    h+=`<div class="history-box"><div class="chart-title">Session History</div>`;
+    pd.slice().reverse().forEach(e=>{let sH='';e.sets.filter(s=>s?.weight).forEach(s=>{sH+=`<span class="hist-set">${s.weight}kg × ${s.reps||'?'}</span>`});h+=`<div class="hist-row"><div><div class="hist-date">${e.day}</div><div class="hist-week">${e.week}</div></div><div class="hist-sets">${sH}</div><div class="hist-max">${e.maxWeight} kg</div></div>`});
+    h+=`</div>`;
+  }
+  return h;
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  HELP & FAQ VIEW
+// ═══════════════════════════════════════════════════════════════
+function renderHelp(){
+  let h='';
+
+  // Getting Started
+  h+=`<div class="help-section"><div class="help-title">🚀 Getting Started</div>`;
+  h+=`<div class="help-step"><div class="help-num">1</div><div class="help-text"><strong>Set up your equipment</strong> — Go to the Setup tab and select all the gear you have access to. This ensures the app only suggests exercises you can actually do.</div></div>`;
+  h+=`<div class="help-step"><div class="help-num">2</div><div class="help-text"><strong>Choose your focus zones</strong> — Select which body areas you want to prioritise: chest, shoulders, back, arms, core, legs, conditioning, and/or cardio.</div></div>`;
+  h+=`<div class="help-step"><div class="help-num">3</div><div class="help-text"><strong>Pick your training days</strong> — Tap the days you want to train. Unselected days automatically become rest/recovery days.</div></div>`;
+  h+=`<div class="help-step"><div class="help-num">4</div><div class="help-text"><strong>Generate your plan</strong> — Hit the Generate button and the app builds a weekly program tailored to your equipment, focus zones, and schedule.</div></div>`;
+  h+=`<div class="help-step"><div class="help-num">5</div><div class="help-text"><strong>Start logging</strong> — Switch to the Log tab, select your day, and record your weights, reps, and cardio as you train.</div></div>`;
+  h+=`</div>`;
+
+  // How to use each feature
+  h+=`<div class="help-section"><div class="help-title">📋 Logging Workouts</div>`;
+  h+=`<div class="help-tip"><span class="help-tip-icon">💡</span><span>For <strong>weight exercises</strong>, enter your weight in kg and reps for each set. For <strong>bodyweight exercises</strong>, just log your reps. For <strong>cardio</strong>, enter distance and time — the app calculates your pace automatically.</span></div>`;
+  h+=`<div class="help-text" style="margin-bottom:12px">Tap the <strong>checkbox</strong> on any exercise to mark it complete. Your weekly completion percentage updates in the header as you go.</div>`;
+  h+=`</div>`;
+
+  h+=`<div class="help-section"><div class="help-title">🔄 Swapping Exercises</div>`;
+  h+=`<div class="help-text" style="margin-bottom:12px">Every exercise has a <strong>swap button</strong> (↔ icon) on the right side. Tap it to see alternative exercises that target the <strong>same muscle group</strong> and work with your equipment. Swapped exercises show an amber indicator — tap <strong>Reset</strong> anytime to go back to the original.</div>`;
+  h+=`</div>`;
+
+  h+=`<div class="help-section"><div class="help-title">✏️ Customising Your Days</div>`;
+  h+=`<div class="help-text" style="margin-bottom:10px"><strong>Reorder</strong> — Use the ↑ ↓ arrows on each exercise card to move it up or down in the day.</div>`;
+  h+=`<div class="help-text" style="margin-bottom:10px"><strong>Remove</strong> — Tap the 🗑 icon to remove an exercise from the day (with confirmation).</div>`;
+  h+=`<div class="help-text" style="margin-bottom:10px"><strong>Add</strong> — Use the dropdown at the bottom of each day to add any available exercise, grouped by body zone and filtered to your equipment.</div>`;
+  h+=`</div>`;
+
+  h+=`<div class="help-section"><div class="help-title">📈 Tracking Progress</div>`;
+  h+=`<div class="help-text" style="margin-bottom:12px">The <strong>Progress</strong> tab lets you select any weight exercise and see your max weight over time on a chart, plus your latest max, all-time best, and total sessions logged. A full session history shows every set you\'ve recorded.</div>`;
+  h+=`</div>`;
+
+  // FAQ
+  h+=`<div class="help-section"><div class="help-title">❓ FAQ</div>`;
+
+  const faqs=[
+    ["Where is my data stored?","All your data is saved locally on your device in the browser\'s storage. Nothing is sent to a server — it\'s completely private. Each person who uses the app has their own independent data."],
+    ["Will I lose my data if I regenerate a plan?","No. Regenerating a plan replaces the workout structure but all your previously logged sets, weights, and reps are kept. You can always look back at past weeks."],
+    ["Can I use this on multiple devices?","Yes, but each device stores its own data separately. There\'s no sync between devices — if you log a workout on your phone, it won\'t appear on your iPad."],
+    ["How do I install this as an app on iPhone?","Open the URL in Safari, tap the Share button (square with arrow), scroll down and tap \"Add to Home Screen\", then tap Add. It\'ll launch full-screen like a native app."],
+    ["How do I install on Android?","Open the URL in Chrome. You\'ll usually see an \"Add to Home Screen\" prompt automatically, or tap the three-dot menu and select \"Install app\"."],
+    ["Does it work offline?","Yes. After your first visit the app is cached locally and works without an internet connection. You need to be online the first time to load it."],
+    ["What happens if I clear my browser data?","Your workout history will be erased. The app stores everything in your browser\'s local storage, so clearing site data removes it. Consider screenshotting important progress milestones."],
+    ["Can I share this with friends?","Absolutely. Just send them the URL. They open it, install it the same way, and get their own private version with independent data."],
+    ["Why don\'t I see an exercise I expected?","The app filters exercises based on your selected equipment. If an exercise requires gear you haven\'t selected (e.g. a bench), it won\'t appear. Check your equipment list in Setup."],
+    ["Can I change my plan without regenerating?","Yes. You can add, remove, reorder, and swap exercises on any day without regenerating. Regenerating gives you a fresh randomised plan based on your current settings."],
+    ["What does the weekly percentage mean?","It shows how many exercises you\'ve ticked off across all your training days for the current week. Rest days don\'t count — only days with actual exercises."],
+  ];
+
+  faqs.forEach((faq,i)=>{
+    h+=`<div class="faq-q">→ ${faq[0]}</div><div class="faq-a">${faq[1]}</div>`;
+    if(i<faqs.length-1) h+=`<hr class="faq-divider">`;
+  });
+
+  h+=`</div>`;
+
+  // Tips
+  h+=`<div class="help-section"><div class="help-title">⚡ Pro Tips</div>`;
+  h+=`<div class="help-tip"><span class="help-tip-icon">🎯</span><span><strong>Progressive overload</strong> — Try to increase weight or reps slightly each week. Use the Progress tab to check you\'re trending upward.</span></div>`;
+  h+=`<div class="help-tip"><span class="help-tip-icon">🔀</span><span><strong>Variety matters</strong> — Hit Generate every 4–6 weeks to get a fresh selection of exercises. This prevents plateaus and keeps things interesting.</span></div>`;
+  h+=`<div class="help-tip"><span class="help-tip-icon">📱</span><span><strong>Install for best experience</strong> — Add to your home screen for full-screen mode, faster loading, and offline access.</span></div>`;
+  h+=`</div>`;
+
+  return h;
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  ACTIONS
+// ═══════════════════════════════════════════════════════════════
+function esc(s){return String(s).replace(/'/g,"\\'")}
+function toggleEquip(id){const i=S.equipment.indexOf(id);if(i>=0)S.equipment.splice(i,1);else S.equipment.push(id);save();render()}
+function toggleZone(id){const i=S.focusZones.indexOf(id);if(i>=0)S.focusZones.splice(i,1);else S.focusZones.push(id);save();render()}
+function toggleTrainDay(d){if(!S.trainingDays)S.trainingDays=[];const i=S.trainingDays.indexOf(d);if(i>=0)S.trainingDays.splice(i,1);else S.trainingDays.push(d);save();render()}
+function toggleDone(n){const ed=ensureData(n);ed.done=!ed.done;save();render()}
+function updSet(n,si,f,v){const ed=ensureData(n);if(!ed.sets)ed.sets=[];if(!ed.sets[si])ed.sets[si]={};ed.sets[si][f]=v;save()}
+function updCardio(n,f,v){const ed=ensureData(n);ed[f]=v;save();if(f==='distance'||f==='time')render()}
+
+function moveEx(idx,dir){
+  const p=S.plan[U.day];if(!p)return;
+  const ni=idx+dir;if(ni<0||ni>=p.exercises.length)return;
+  const tmp=p.exercises[idx];p.exercises[idx]=p.exercises[ni];p.exercises[ni]=tmp;
+  save();render();
+}
+
+function removeEx(idx){
+  const p=S.plan[U.day];if(!p)return;
+  const name=p.exercises[idx].name;
+  U.confirmAction={msg:`Remove <strong>${name}</strong> from ${U.day}?`,label:'Remove',fn:()=>{p.exercises.splice(idx,1);if(!p.exercises.length)p.exercises=[{name:"Rest Day",type:"rest"}];save()}};
+  render();
+}
+
+function addExToDay(){
+  const sel=document.getElementById('addExSel');if(!sel||!sel.value)return;
+  const ex=EXERCISE_DB.find(e=>e.name===sel.value);if(!ex)return;
+  const p=S.plan[U.day];if(!p)return;
+  // Remove rest placeholder if exists
+  if(p.exercises.length===1&&p.exercises[0].type==='rest')p.exercises=[];
+  p.exercises.push({...ex});save();render();
+}
+
+// Close swap menu
+document.addEventListener('click',e=>{if(U.openSwap!==null&&!e.target.closest('.swap-wrap')&&!e.target.closest('.swap-btn')){U.openSwap=null;render()}});
+
+// ═══════════════════════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════════════════════
+load();
+// If no plan exists, auto-generate from defaults
+if(!S.plan) generatePlan();
+render();
+if('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(()=>{});
+</script>
+</body>
+</html>
